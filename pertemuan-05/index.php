@@ -21,17 +21,62 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 		$minat = [];
 	}
 
-	// Menyimpan semua data formulir ke dalam satu larik asosiatif di session.
-	$_SESSION["form_data"] = [
-		"nama"         => $nama,
-		"email"        => $email,
-		"semester"     => $semesterForm,
-		"tanggal"      => $tanggal,
-		"jenis_pesan"  => $jenisPesan,
-		"minat"        => $minat,
-		"prodi"        => $prodi,
-		"pesan"        => $pesan,
+
+	// Bagian INSERT: menyimpan data ke tabel database
+
+	$minatText = implode(", ", $minat);
+
+	$sql = "INSERT INTO tbl_kontak_2611510005
+        (nama, email, semester, tanggal, jenis_pesan, minat, prodi, pesan)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+	$stmt = $koneksi->prepare($sql);
+
+	$stmt->bind_param(
+		"ssisssss",
+		$nama,
+		$email,
+		$semesterForm,
+		$tanggal,
+		$jenisPesan,
+		$minatText,
+		$prodi,
+		$pesan
+	);
+
+	if ($stmt->execute()) {
+
+		// Menyimpan data formulir ke session
+		$_SESSION["form_data"] = [
+			"nama"        => $nama,
+			"email"       => $email,
+			"semester"    => $semesterForm,
+			"tanggal"     => $tanggal,
+			"jenis_pesan" => $jenisPesan,
+			"minat"       => $minat,
+			"prodi"       => $prodi,
+			"pesan"       => $pesan
+		];
+
+		$pesanFlash = "Data berhasil disimpan ke database.";
+		$tipeFlash = "success";
+	} else {
+
+		$pesanFlash = "Data gagal disimpan ke database.";
+		$tipeFlash = "error";
+	}
+
+	$stmt->close();
+
+
+
+	// Bagian Flash Message
+
+	$_SESSION["flash_message"] = [
+		"pesan" => $pesanFlash,
+		"tipe"  => $tipeFlash
 	];
+
 
 	// PRG: mengarahkan kembali ke halaman sebelum menghasilkan keluaran HTML.
 	header("Location: index.php#contact");
@@ -207,6 +252,32 @@ $teknologiWeb = ["HTML", "CSS", "JavaScript", "PHP", "MySQL"];
 			</p>
 
 			<form id="contactForm" class="js-contact-form" data-validation="contact" action="index.php" method="post" novalidate>
+
+
+				<?php
+				// Bagian penampil Flash Message
+
+				if (isset($_SESSION["flash_message"])):
+
+					$flash = $_SESSION["flash_message"];
+
+					$classFlash = ($flash["tipe"] === "success")
+						? "form-feedback-success"
+						: "form-feedback-error";
+				?>
+
+					<div class="<?= bersihkan($classFlash); ?>" role="alert">
+						<?= bersihkan($flash["pesan"]); ?>
+					</div>
+
+				<?php
+					// Menghapus flash message setelah ditampilkan
+					unset($_SESSION["flash_message"]);
+
+				endif;
+				?>
+
+
 				<div class="form-group">
 					<label for="nama">Nama Lengkap</label><br />
 					<input class="input-form" type="text" id="nama" name="nama" placeholder="Masukkan nama lengkap" minlength="3" maxlength="50" required />
