@@ -19,6 +19,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 		$minat = [];
 	}
 
+	// Validasi pilihan topik.
+	$topikValid = ["HTML", "CSS"];
+
+	if (
+		empty($minat) ||
+		count(array_diff($minat, $topikValid)) > 0
+	) {
+		$_SESSION["flash"] = "Pilih minimal satu topik yang valid!";
+		header("Location: index.php#contact");
+		exit;
+	}
+
 	$minat = implode(", ", $minat);
 
 	// Validasi sederhana.
@@ -66,6 +78,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 	// PRG
 	header("Location: index.php#contact");
 	exit;
+}
+
+// READ: Mengambil seluruh data pendaftaran dari database.
+$sqlRead = "SELECT * FROM tbl_pendaftaran_seminar ORDER BY id DESC";
+$resultRead = $koneksi->query($sqlRead);
+
+if (!$resultRead) {
+	die("Gagal mengambil data: " . $koneksi->error);
 }
 
 // Mengamankan data sebelum ditampilkan kembali ke halaman HTML.
@@ -308,21 +328,100 @@ switch ($programStudi) {
 				<p class="form-feedback" data-form-feedback aria-live="polite"></p>
 			</form>
 
-			<?php if (isset($_SESSION["nama"])): ?>
-				<article id="hasilKontak" class="submission-result" aria-live="polite">
-					<h3>Data Formulir yang Dikirim</h3>
-					<p><strong>Nama Lengkap:</strong> <?= htmlspecialchars($_SESSION["nama"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Email:</strong> <?= htmlspecialchars($_SESSION["email"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Semester:</strong> <?= htmlspecialchars($_SESSION["semester"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Tanggal Kunjungan:</strong> <?= htmlspecialchars($_SESSION["tanggal"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Jenis Pesan:</strong> <?= htmlspecialchars($_SESSION["jenis_pesan"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Topik yang Diminati:</strong>
-						<?= htmlspecialchars(implode(", ", $_SESSION["minat"] ?? []), ENT_QUOTES, "UTF-8") ?>
-					</p>
-					<p><strong>Program Studi:</strong> <?= htmlspecialchars($_SESSION["prodi"] ?? "", ENT_QUOTES, "UTF-8") ?></p>
-					<p><strong>Pesan:</strong> <?= nl2br(htmlspecialchars($_SESSION["pesan"] ?? "", ENT_QUOTES, "UTF-8")) ?></p>
-				</article>
-			<?php endif; ?>
+			<!-- READ: Menampilkan seluruh data pendaftaran -->
+			<h3>Data Pendaftaran Seminar Teknologi</h3>
+
+			<table border="1" cellpadding="8" cellspacing="0">
+
+				<thead>
+					<tr>
+						<th>ID</th>
+						<th>Nama</th>
+						<th>Email</th>
+						<th>Semester</th>
+						<th>Tanggal</th>
+						<th>Jenis Pesan</th>
+						<th>Minat</th>
+						<th>Program Studi</th>
+						<th>Pesan</th>
+						<th>Aksi</th>
+					</tr>
+				</thead>
+
+				<tbody>
+
+					<?php while ($row = $resultRead->fetch_assoc()): ?>
+
+						<tr>
+
+							<td>
+								<?= (int) $row["id"] ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["nama"], ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["email"], ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= (int) $row["semester"] ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["tanggal"], ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["jenis_pesan"], ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["minat"] ?? "", ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= htmlspecialchars($row["prodi"], ENT_QUOTES, "UTF-8") ?>
+							</td>
+
+							<td>
+								<?= nl2br(htmlspecialchars($row["pesan"], ENT_QUOTES, "UTF-8")) ?>
+							</td>
+
+							<td>
+
+								<!-- UPDATE: Tombol Edit -->
+								<a href="edit.php?id=<?= (int) $row["id"] ?>">
+									Edit
+								</a>
+
+								<br><br>
+
+								<!-- DELETE: Tombol Hapus -->
+								<form action="hapus.php" method="POST"
+									onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini?');">
+
+									<input type="hidden" name="id"
+										value="<?= (int) $row["id"] ?>">
+
+									<button type="submit">
+										Hapus
+									</button>
+
+								</form>
+
+							</td>
+
+						</tr>
+
+					<?php endwhile; ?>
+
+				</tbody>
+
+			</table>
+
 		</section>
 	</main>
 
